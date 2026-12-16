@@ -3,11 +3,10 @@ import {
   IconCamera,
   IconChartBar,
   IconDashboard,
-  IconDatabase,
   IconFileAi,
   IconFileDescription,
-  IconFileWord,
   IconFolder,
+  IconHeart,
   IconReport,
   IconUsers,
   type Icon,
@@ -54,28 +53,12 @@ const baseConfig: SidebarConfig = {
       icon: IconDashboard,
     },
     {
-      title: "Trips",
-      url: "/dashboard/trips",
-      icon: IconFolder,
-    },
-    {
       title: "Explore",
       url: "/explore",
       icon: IconChartBar,
     },
   ],
-  documents: [
-    {
-      name: "Itineraries",
-      url: "/dashboard/itineraries",
-      icon: IconFileDescription,
-    },
-    {
-      name: "Guides",
-      url: "/dashboard/guides",
-      icon: IconFileAi,
-    },
-  ],
+  documents: [],
 };
 
 export const SIDEBAR_CONFIG_BY_ROLE: Record<RoleKey, SidebarConfig> = {
@@ -94,9 +77,26 @@ export const SIDEBAR_CONFIG_BY_ROLE: Record<RoleKey, SidebarConfig> = {
         icon: IconFolder,
       },
       {
+        title: "Wishlist",
+        url: "/dashboard/tourist/wishlist",
+        icon: IconHeart,
+      },
+      {
         title: "Explore",
         url: "/explore",
         icon: IconChartBar,
+      },
+    ],
+    documents: [
+      {
+        name: "Itineraries",
+        url: "/dashboard/itineraries",
+        icon: IconFileDescription,
+      },
+      {
+        name: "Guides",
+        url: "/dashboard/guides",
+        icon: IconFileAi,
       },
     ],
   },
@@ -126,19 +126,9 @@ export const SIDEBAR_CONFIG_BY_ROLE: Record<RoleKey, SidebarConfig> = {
     ],
     documents: [
       {
-        name: "Tour Playbooks",
-        url: "/dashboard/playbooks",
-        icon: IconFileWord,
-      },
-      {
-        name: "Reports",
-        url: "/dashboard/reports",
+        name: "Analytics",
+        url: "/dashboard/guide/analytics",
         icon: IconReport,
-      },
-      {
-        name: "Data Library",
-        url: "/dashboard/data",
-        icon: IconDatabase,
       },
     ],
   },

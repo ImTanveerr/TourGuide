@@ -9,7 +9,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isDashboard = pathname?.startsWith("/dashboard");
   const isAuthPage = pathname?.startsWith("/login") || pathname?.startsWith("/register") || pathname?.startsWith("/verify-otp");
-  const isHomePage = pathname === "/";
+  // These pages draw their own full-width header under the floating navbar
+  const isHomePage = pathname === "/" || pathname === "/explore";
 
   if (isDashboard || isAuthPage) {
     // Dashboard and auth pages provide their own layout
