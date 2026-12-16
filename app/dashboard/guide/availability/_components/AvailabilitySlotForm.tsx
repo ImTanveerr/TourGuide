@@ -24,6 +24,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { getErrorMessage } from "@/lib/utils";
 
 const availabilitySlotSchema = z
   .object({
@@ -98,7 +99,13 @@ export function AvailabilitySlotForm({
   const onSubmit = async (data: AvailabilitySlotFormData) => {
     try {
       setIsSubmitting(true);
-      const payload: any = {
+      const payload: {
+        startTime: string;
+        endTime: string;
+        isRecurring: boolean;
+        dayOfWeek?: number;
+        date?: string;
+      } = {
         startTime: data.startTime,
         endTime: data.endTime,
         isRecurring: data.isRecurring,
@@ -137,8 +144,8 @@ export function AvailabilitySlotForm({
         toast.success("Availability slot created");
       }
       onSuccess();
-    } catch (error: any) {
-      const errorMessage = error?.message || "Failed to save availability slot";
+    } catch (error) {
+      const errorMessage = getErrorMessage(error) || "Failed to save availability slot";
       toast.error(errorMessage);
       console.error("Availability slot error:", error);
     } finally {
