@@ -12,7 +12,6 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -42,7 +41,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={config.navMain} groupLabel="Navigation" />
-        <NavDocuments items={config.documents} />
+        {config.documents.length > 0 && <NavDocuments items={config.documents} />}
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={sidebarUser} />

@@ -6,16 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { AdminAnalytics, adminApi } from "@/lib/api/admin";
-import {
-  BarChart3,
-  Calendar,
-  DollarSign,
-  MapPin,
-  TrendingUp,
-  Users,
-  Download,
-  FileText,
-} from "lucide-react";
+import { BarChart3, Calendar, DollarSign, MapPin, TrendingUp, Users, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -29,8 +20,6 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-  Line,
-  LineChart,
 } from "recharts";
 import { toast } from "sonner";
 
@@ -244,7 +233,7 @@ export default function AdminReportsPage() {
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {categoryData.map((entry, index) => (
+                  {categoryData.map((_, index) => (
                     <Cell
                       key={`cell-${index}`}
                       fill={COLORS[index % COLORS.length]}

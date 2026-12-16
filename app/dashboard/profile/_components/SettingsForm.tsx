@@ -1,16 +1,5 @@
 "use client";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -25,14 +14,13 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch } from "@/lib/api/client";
-import { getTokens } from "@/lib/auth/tokenStorage";
+import { useAuth } from "@/lib/auth/useAuth";
 import {
   changePasswordSchema,
-  updateAccountSchema,
   type ChangePasswordFormData,
-  type UpdateAccountFormData,
 } from "@/lib/validation/settings";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -44,20 +32,10 @@ interface SettingsFormProps {
   onSuccess?: () => void;
 }
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 export function SettingsForm({ initialData, onSuccess }: SettingsFormProps) {
+  const { user, login } = useAuth();
   const [isLoadingPassword, setIsLoadingPassword] = useState(false);
-  const [isLoadingAccount, setIsLoadingAccount] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const passwordForm = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
@@ -68,12 +46,6 @@ export function SettingsForm({ initialData, onSuccess }: SettingsFormProps) {
     },
   });
 
-  const accountForm = useForm<UpdateAccountFormData>({
-    resolver: zodResolver(updateAccountSchema),
-    defaultValues: {
-      email: initialData?.email || "",
-    },
-  });
 
   const onSubmitPassword = async (data: ChangePasswordFormData) => {
     setIsLoadingPassword(true);
@@ -82,14 +54,18 @@ export function SettingsForm({ initialData, onSuccess }: SettingsFormProps) {
         "/users/me/change-password",
         {
           method: "PATCH",
-          headers: getAuthHeaders(),
           body: {
             currentPassword: data.currentPassword,
             newPassword: data.newPassword,
           },
         }
       );
-      toast.success("Password changed successfully");
+      // The API signs out every session when the password changes; sign this
+      // browser back in with the new password so the user isn't logged out.
+      if (user?.email) {
+        await login({ email: user.email, password: data.newPassword }).catch(() => undefined);
+      }
+      toast.success("Password changed. Other devices have been signed out.");
       passwordForm.reset();
       onSuccess?.();
     } catch (error) {
@@ -103,81 +79,29 @@ export function SettingsForm({ initialData, onSuccess }: SettingsFormProps) {
     }
   };
 
-  const onSubmitAccount = async (data: UpdateAccountFormData) => {
-    // Email is disabled, so this form shouldn't submit
-    // But keeping the function for future use if needed
-    setIsLoadingAccount(true);
-    try {
-      // Email cannot be changed, so we don't send any update
-      toast.info("Email cannot be changed");
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to update account information. Please try again.";
-      toast.error(errorMessage);
-    } finally {
-      setIsLoadingAccount(false);
-    }
-  };
-
-  const handleDeleteAccount = async () => {
-    setIsDeleting(true);
-    try {
-      await apiFetch<{ success: boolean; message: string }>("/users/me", {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      });
-      toast.success("Account deleted successfully");
-      // Redirect to home page after deletion
-      window.location.href = "/";
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to delete account. Please try again.";
-      toast.error(errorMessage);
-      setIsDeleting(false);
-    }
-  };
 
   return (
     <div className="space-y-6">
       {/* Account Information */}
       <div>
         <h3 className="text-lg font-semibold mb-4">Account Information</h3>
-        <Form {...accountForm}>
-          <form
-            onSubmit={accountForm.handleSubmit(onSubmitAccount)}
-            className="space-y-4"
-          >
-            <FormField
-              control={accountForm.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email Address</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      placeholder="john@example.com"
-                      {...field}
-                      disabled={true}
-                      className="bg-muted"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                  <p className="text-sm text-muted-foreground">
-                    Email cannot be changed. Contact support if you need to
-                    update your email.
-                  </p>
-                </FormItem>
-              )}
-            />
-
-            {/* Remove save button since email cannot be changed */}
-          </form>
-        </Form>
+        <div className="space-y-2">
+          <label htmlFor="account-email" className="text-sm font-medium">
+            Email Address
+          </label>
+          <Input
+            id="account-email"
+            type="email"
+            value={initialData?.email ?? user?.email ?? ""}
+            disabled
+            readOnly
+            className="bg-muted"
+          />
+          <p className="text-sm text-muted-foreground">
+            Email cannot be changed. Contact support if you need to update your
+            email.
+          </p>
+        </div>
       </div>
 
       <Separator />
@@ -275,43 +199,15 @@ export function SettingsForm({ initialData, onSuccess }: SettingsFormProps) {
             <div>
               <h4 className="font-medium text-destructive">Delete Account</h4>
               <p className="text-sm text-muted-foreground mt-1">
-                Once you delete your account, there is no going back. Please be
-                certain.
+                To delete your account and its data, contact our support team.
               </p>
             </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" disabled={isDeleting}>
-                  Delete Account
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This action cannot be undone. This will permanently delete
-                    your account and remove all associated data from our
-                    servers.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDeleteAccount}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                    {isDeleting ? (
-                      <>
-                        <Spinner className="mr-2" />
-                        Deleting...
-                      </>
-                    ) : (
-                      "Delete Account"
-                    )}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            {/* Self-service deletion isn't available yet: there is no API
+                endpoint for it, and bookings, payments and reviews need a
+                retention decision first. */}
+            <Button variant="outline" asChild>
+              <Link href="/contact">Contact support</Link>
+            </Button>
           </div>
         </div>
       </div>

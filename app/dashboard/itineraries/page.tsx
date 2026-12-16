@@ -39,7 +39,7 @@ export default function ItinerariesPage() {
         limit: 100,
       });
       setBookings(response.data.bookings);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load itineraries");
     } finally {
       setLoading(false);
@@ -90,7 +90,7 @@ export default function ItinerariesPage() {
             <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">No upcoming trips</h3>
             <p className="text-muted-foreground mb-4">
-              You don't have any upcoming trips yet. Start exploring tours!
+              You don&apos;t have any upcoming trips yet. Start exploring tours!
             </p>
             <Button asChild>
               <Link href="/explore">

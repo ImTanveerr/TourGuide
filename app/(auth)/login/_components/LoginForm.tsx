@@ -1,5 +1,11 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, Mail } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -14,15 +20,12 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/lib/auth/useAuth";
 import { loginSchema, type LoginFormData } from "@/lib/validation/auth";
-import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+
+import { authInputClass } from "./authStyles";
 
 export function LoginForm() {
   const router = useRouter();
-  const { login, isLoading } = useAuth();
+  const { login, resendOTP, isSubmitting: isLoading } = useAuth();
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -42,6 +45,15 @@ export function LoginForm() {
         error instanceof Error
           ? error.message
           : "Login failed. Please check your credentials.";
+
+      // Signed up but never entered the code: send a new one and go verify.
+      if (errorMessage.toLowerCase().includes("not verified")) {
+        await resendOTP(data.email).catch(() => undefined);
+        toast.info("Please verify your email first. We've sent you a new code.");
+        router.push(`/verify-otp?email=${encodeURIComponent(data.email)}`);
+        return;
+      }
+
       toast.error(errorMessage);
     }
   };
@@ -54,14 +66,19 @@ export function LoginForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email Address</FormLabel>
+              <FormLabel>Email address</FormLabel>
               <FormControl>
-                <Input
-                  type="email"
-                  placeholder="john@example.com"
-                  {...field}
-                  disabled={isLoading}
-                />
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    {...field}
+                    disabled={isLoading}
+                    className={`${authInputClass} pl-10`}
+                  />
+                </div>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -76,10 +93,11 @@ export function LoginForm() {
               <FormLabel>Password</FormLabel>
               <FormControl>
                 <PasswordInput
-                  placeholder="••••••••"
+                  placeholder="Your password"
                   {...field}
                   disabled={isLoading}
                   showStrengthIndicator={false}
+                  inputClassName={authInputClass}
                 />
               </FormControl>
               <FormMessage />
@@ -87,23 +105,22 @@ export function LoginForm() {
           )}
         />
 
-        <div className="flex items-center justify-end">
-          <Link
-            href="/forgot-password"
-            className="text-sm font-medium text-primary hover:text-primary/90"
-          >
-            Forgot password?
-          </Link>
-        </div>
-
-        <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isLoading}
+          className="group h-12 w-full rounded-xl text-base shadow-lg shadow-primary/25"
+        >
           {isLoading ? (
             <>
               <Spinner className="mr-2" />
               Signing in
             </>
           ) : (
-            "Sign in"
+            <>
+              Sign in
+              <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </>
           )}
         </Button>
       </form>

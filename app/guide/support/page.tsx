@@ -66,7 +66,7 @@ export default function GuideSupportPage() {
           <div className="text-center mb-12">
             <h1 className="text-4xl font-bold mb-4">Guide Support</h1>
             <p className="text-xl text-muted-foreground">
-              We're here to help you succeed as a TourGuide guide
+              We&apos;re here to help you succeed as a TourGuide guide
             </p>
           </div>
 
@@ -95,7 +95,7 @@ export default function GuideSupportPage() {
                   <CardTitle className="text-lg">Email Support</CardTitle>
                 </div>
                 <CardDescription>
-                  Send us a message and we'll respond within 24 hours
+                  Send us a message and we&apos;ll respond within 24 hours
                 </CardDescription>
               </CardHeader>
               <CardContent>

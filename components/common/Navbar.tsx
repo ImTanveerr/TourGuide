@@ -25,7 +25,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Logo } from "./Logo";
 import { ThemeButton } from "./theme-button";
 
@@ -40,7 +39,7 @@ export function Navbar() {
       toast.success("Logged out successfully");
       router.push("/");
       setMobileMenuOpen(false);
-    } catch (error) {
+    } catch {
       toast.error("Failed to logout. Please try again.");
     }
   };
@@ -150,7 +149,6 @@ export function Navbar() {
               </DropdownMenu>
             </>
           ) : null}
-          <LanguageSwitcher />
           <ThemeButton />
         </div>
 
@@ -159,7 +157,6 @@ export function Navbar() {
           {isAuthenticated && user ? (
             <>
               <NotificationBell />
-              <LanguageSwitcher />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button

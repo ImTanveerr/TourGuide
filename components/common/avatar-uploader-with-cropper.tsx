@@ -7,6 +7,7 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
+import NextImage from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -294,7 +295,8 @@ export default function AvatarUploaderWithCropper() {
           type="button"
         >
           {finalImageUrl ? (
-            <img
+            <NextImage
+              unoptimized
               alt="User avatar"
               className="size-full object-cover"
               height={96}

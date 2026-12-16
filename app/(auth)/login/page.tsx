@@ -10,12 +10,12 @@ export default function LoginPage() {
       imageSrc="/images/login-background.png"
       imageAlt="Beautiful destination"
       title="Welcome back"
-      subtitle="Sign in to your account to continue exploring amazing destinations."
-      imageTitle="Welcome back to TourGuide"
-      imageDescription="Continue your journey of discovery with authentic local experiences and unforgettable adventures around the world."
+      subtitle="Sign in to manage your bookings and keep exploring."
+      imageTitle="Your next adventure is waiting"
+      imageDescription="Pick up where you left off: chat with your guide, check your bookings and find the next city to explore."
       footer={
         <>
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
             href="/register"
             className="font-medium text-primary hover:text-primary/90"

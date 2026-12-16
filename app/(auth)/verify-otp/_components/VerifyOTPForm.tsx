@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -30,7 +29,7 @@ interface VerifyOTPFormProps {
 
 export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
   const router = useRouter();
-  const { verifyOTP, resendOTP, isLoading } = useAuth();
+  const { verifyOTP, resendOTP, isSubmitting: isLoading } = useAuth();
   const [isResending, setIsResending] = useState(false);
 
   const form = useForm<VerifyOTPFormData>({
@@ -60,11 +59,9 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
           router.push("/login");
         }, 2000);
       } else {
-        // Normal success flow
-        toast.success("Email verified successfully! Redirecting...");
-        setTimeout(() => {
-          router.push("/login");
-        }, 1500);
+        // Verified and signed in
+        toast.success("Email verified! Welcome to TourGuide.");
+        router.push("/dashboard");
       }
     } catch (error) {
       const errorMessage =
@@ -108,7 +105,7 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
             name="otp"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Verification Code</FormLabel>
+                <FormLabel>Verification code</FormLabel>
                 <FormControl>
                   <InputOTP
                     maxLength={6}
@@ -121,12 +118,12 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
                     }}
                   >
                     <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
+                      <InputOTPSlot index={0} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
+                      <InputOTPSlot index={1} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
+                      <InputOTPSlot index={2} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
+                      <InputOTPSlot index={3} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
+                      <InputOTPSlot index={4} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
+                      <InputOTPSlot index={5} className="h-12 w-12 text-lg sm:h-14 sm:w-14" />
                     </InputOTPGroup>
                   </InputOTP>
                 </FormControl>
@@ -139,7 +136,7 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
 
           <Button
             type="submit"
-            className="w-full"
+            className="h-12 w-full rounded-xl text-base shadow-lg shadow-primary/25"
             size="lg"
             disabled={isLoading || form.watch("otp").length !== 6}
           >
@@ -149,7 +146,7 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
                 Verifying
               </>
             ) : (
-              "Verify Email"
+              "Verify email"
             )}
           </Button>
         </form>
@@ -158,7 +155,7 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
       {/* Resend OTP */}
       <div className="mt-6 text-center">
         <p className="text-sm text-muted-foreground">
-          Didn't receive the code?{" "}
+          Didn&apos;t receive the code?{" "}
           <button
             type="button"
             onClick={handleResendOTP}
@@ -166,7 +163,7 @@ export function VerifyOTPForm({ email }: VerifyOTPFormProps) {
             className="font-medium text-primary hover:text-primary/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1"
           >
             {isResending && <Spinner className="size-3" />}
-            {isResending ? "Resending" : "Resend OTP"}
+            {isResending ? "Resending" : "Send a new code"}
           </button>
         </p>
       </div>

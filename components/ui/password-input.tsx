@@ -4,6 +4,7 @@ import { CheckIcon, EyeIcon, EyeOffIcon, XIcon } from "lucide-react";
 import { forwardRef, useId, useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 interface PasswordInputProps {
   value?: string;
@@ -14,6 +15,8 @@ interface PasswordInputProps {
   id?: string;
   "aria-describedby"?: string;
   className?: string;
+  /** Extra classes for the text field itself (className styles the wrapper). */
+  inputClassName?: string;
   showStrengthIndicator?: boolean;
 }
 
@@ -28,6 +31,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
       id: providedId,
       "aria-describedby": ariaDescribedBy,
       className,
+      inputClassName,
       showStrengthIndicator = true,
     },
     ref
@@ -83,7 +87,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           <Input
             ref={ref}
             aria-describedby={shouldShowStrength ? descriptionId : undefined}
-            className="pe-9"
+            className={cn("pe-9", inputClassName)}
             id={id}
             onChange={onChange}
             onBlur={onBlur}
@@ -139,7 +143,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
 
             {/* Password requirements list */}
             <ul aria-label="Password requirements" className="space-y-1.5">
-              {strength.map((req, _index) => (
+              {strength.map((req) => (
                 <li className="flex items-center gap-2" key={req.text}>
                   {req.met ? (
                     <CheckIcon
