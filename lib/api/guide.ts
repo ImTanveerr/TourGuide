@@ -1,15 +1,5 @@
 import { apiFetch } from "./client";
-import { getTokens } from "../auth/tokenStorage";
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 export interface GuideAnalytics {
   totalBookings: number;
@@ -75,16 +65,12 @@ export const guideApi = {
   getAnalytics: async (): Promise<{ success: boolean; data: GuideAnalytics }> => {
     return apiFetch("/guide/analytics", {
       method: "GET",
-      headers: getAuthHeaders(),
-      withCredentials: true,
     });
   },
 
   getBadges: async (): Promise<{ success: boolean; data: GuideBadge[] }> => {
     return apiFetch("/guide/badges", {
       method: "GET",
-      headers: getAuthHeaders(),
-      withCredentials: true,
     });
   },
 

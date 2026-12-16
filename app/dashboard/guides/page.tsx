@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { guideApi, PublicGuideProfile } from "@/lib/api/guide";
 import { PageHeader } from "@/components/dashboard/PageHeader";
@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Star, MapPin, CheckCircle2, Search } from "lucide-react";
 import { toast } from "sonner";
-import Link from "next/link";
 import Image from "next/image";
 
 export default function GuidesPage() {
@@ -32,11 +31,7 @@ export default function GuidesPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => {
-    fetchGuides();
-  }, [page, search]);
-
-  const fetchGuides = async () => {
+  const fetchGuides = useCallback(async () => {
     try {
       setLoading(true);
       const response = await guideApi.getGuides({
@@ -46,12 +41,17 @@ export default function GuidesPage() {
       });
       setGuides(response.data.guides || []);
       setTotal(response.meta?.total || 0);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load guides");
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, search]);
+
+  useEffect(() => {
+    fetchGuides();
+  }, [fetchGuides]);
+
 
   if (loading && guides.length === 0) {
     return (
