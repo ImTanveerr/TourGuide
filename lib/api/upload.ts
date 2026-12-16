@@ -1,7 +1,6 @@
 "use client";
 
 import { apiFetch } from "./client";
-import { getTokens } from "../auth/tokenStorage";
 
 export interface UploadImageResponse {
   success: boolean;
@@ -13,15 +12,6 @@ export interface UploadImageResponse {
   };
 }
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 /**
  * Upload an image file to Cloudflare R2
@@ -45,7 +35,6 @@ export async function uploadImage(
     `/upload/image?folder=${folder}`,
     {
       method: "POST",
-      headers: getAuthHeaders(),
       body: formData,
     }
   );

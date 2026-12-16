@@ -1,7 +1,6 @@
 "use client";
 
 import { apiFetch } from "./client";
-import { getTokens } from "../auth/tokenStorage";
 
 type UserRole = "TOURIST" | "GUIDE" | "ADMIN";
 
@@ -65,15 +64,6 @@ export interface CreateGuideProfilePayload {
   experienceYears?: number;
 }
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 export async function getMyProfile(): Promise<UserProfile> {
   const response = await apiFetch<{
@@ -81,8 +71,6 @@ export async function getMyProfile(): Promise<UserProfile> {
     data: { user: UserProfile };
   }>("/users/me", {
     method: "GET",
-    headers: getAuthHeaders(),
-    withCredentials: true,
   });
   return response.data.user;
 }
@@ -93,8 +81,6 @@ export async function getUserProfile(userId: string): Promise<UserProfile> {
     data: { user: UserProfile };
   }>(`/users/${userId}`, {
     method: "GET",
-    headers: getAuthHeaders(),
-    withCredentials: true,
   });
   return response.data.user;
 }
@@ -107,9 +93,7 @@ export async function updateProfile(
     data: { profile: Profile };
   }>("/users/me/profile", {
     method: "PATCH",
-    headers: getAuthHeaders(),
     body: payload,
-    withCredentials: true,
   });
   return response.data.profile;
 }
@@ -122,9 +106,7 @@ export async function createProfile(
     data: { profile: Profile };
   }>("/users/me/profile", {
     method: "POST",
-    headers: getAuthHeaders(),
     body: payload,
-    withCredentials: true,
   });
   return response.data.profile;
 }
@@ -137,9 +119,7 @@ export async function updateGuideProfile(
     data: { guideProfile: GuideProfile };
   }>("/users/me/guide-profile", {
     method: "PATCH",
-    headers: getAuthHeaders(),
     body: payload,
-    withCredentials: true,
   });
   return response.data.guideProfile;
 }
@@ -152,9 +132,7 @@ export async function createGuideProfile(
     data: { guideProfile: GuideProfile };
   }>("/users/me/guide-profile", {
     method: "POST",
-    headers: getAuthHeaders(),
     body: payload,
-    withCredentials: true,
   });
   return response.data.guideProfile;
 }

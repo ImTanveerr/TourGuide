@@ -22,7 +22,7 @@ import {
 } from "@/lib/validation/profile";
 import { createGuideProfile } from "@/lib/api/user";
 import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface GuideOnboardingWizardProps {
   onComplete?: () => void;
@@ -46,7 +46,6 @@ export function GuideOnboardingWizard({
 
   const selectedExpertise = form.watch("expertise") || [];
   const dailyRate = form.watch("dailyRate");
-  const experienceYears = form.watch("experienceYears");
 
   const canProceedToStep2 = selectedExpertise.length > 0;
   const canProceedToStep3 = dailyRate && dailyRate > 0;

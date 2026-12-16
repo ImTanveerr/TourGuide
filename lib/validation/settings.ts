@@ -12,11 +12,3 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
-
-export const updateAccountSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters").max(100, "Name is too long"),
-  email: z.string().email("Please enter a valid email address"),
-});
-
-export type UpdateAccountFormData = z.infer<typeof updateAccountSchema>;
-
