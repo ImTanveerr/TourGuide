@@ -1,15 +1,5 @@
 import { apiFetch } from "./client";
-import { getTokens } from "../auth/tokenStorage";
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 export interface Review {
   id: string;
@@ -63,15 +53,28 @@ export interface ReviewResponse {
   };
 }
 
+/** A public review shown on the homepage (first name only). */
+export interface FeaturedReview {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  createdAt: string;
+  tourist: { name: string; avatarUrl: string | null; location: string | null };
+  listing: { id: string; title: string; city: string; country: string };
+}
+
 export const reviewApi = {
+  getFeaturedReviews: async (limit = 6): Promise<{ success: boolean; data: { reviews: FeaturedReview[] } }> => {
+    return apiFetch(`/reviews/featured?limit=${limit}`, { method: "GET" });
+  },
+
   createReview: async (
     payload: CreateReviewPayload
   ): Promise<ReviewResponse> => {
     return apiFetch<ReviewResponse>("/reviews", {
       method: "POST",
-      headers: getAuthHeaders(),
       body: payload,
-      withCredentials: true,
     });
   },
 
