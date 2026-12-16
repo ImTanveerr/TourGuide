@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function GuideProfilePage() {
   const params = useParams();
@@ -41,9 +42,9 @@ export default function GuideProfilePage() {
         } else {
           throw new Error("Invalid response format");
         }
-      } catch (error: any) {
+      } catch (error) {
         console.error("[GuideProfilePage] Error loading guide:", error);
-        const errorMessage = error?.message || "Failed to load guide profile";
+        const errorMessage = getErrorMessage(error) || "Failed to load guide profile";
 
         // Only redirect to explore if it's a 404 (guide not found)
         // For other errors, show error state on the page
@@ -85,7 +86,7 @@ export default function GuideProfilePage() {
           <CardContent className="pt-6 text-center py-12">
             <h2 className="text-2xl font-semibold mb-2">Guide Not Found</h2>
             <p className="text-muted-foreground mb-4">
-              The guide profile you're looking for doesn't exist or has been
+              The guide profile you&apos;re looking for doesn&apos;t exist or has been
               removed.
             </p>
             <Button onClick={() => router.push("/explore")} variant="default">

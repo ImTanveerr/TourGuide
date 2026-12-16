@@ -7,9 +7,10 @@ import { bookingApi } from "@/lib/api/booking";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, DollarSign, Star, TrendingUp, Clock, Users, CheckCircle } from "lucide-react";
+import { Calendar, DollarSign, Star, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function GuideDashboardPage() {
   const router = useRouter();
@@ -63,16 +64,16 @@ export default function GuideDashboardPage() {
       } else {
         setStats({
           pendingBookings: pendingBookings.length,
-          upcomingBookings: upcomingBookings.filter((b: any) => {
+          upcomingBookings: upcomingBookings.filter((b) => {
             const date = new Date(b.date);
             return date > new Date();
           }).length,
           completedBookings: 0,
         });
       }
-    } catch (error: any) {
+    } catch (error) {
       // Handle 429 rate limit errors gracefully
-      if (error?.message?.includes("429") || error?.message?.includes("Too Many Requests")) {
+      if (getErrorMessage(error).includes("429") || getErrorMessage(error).includes("Too Many Requests")) {
         console.warn("Rate limited, will retry later");
         // Set default values on rate limit
         setStats({
@@ -197,7 +198,7 @@ export default function GuideDashboardPage() {
             <CardDescription>Your latest bookings and updates</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               {loading ? (
                 <Skeleton className="h-4 w-full" />
               ) : stats.pendingBookings > 0 ? (
@@ -207,7 +208,7 @@ export default function GuideDashboardPage() {
               ) : (
                 "No pending bookings. Your tours are ready to go!"
               )}
-            </p>
+            </div>
           </CardContent>
         </Card>
       </div>

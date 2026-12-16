@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, DollarSign, Star, TrendingUp, Award, Users } from "lucide-react";
+import { Calendar, DollarSign, Star, TrendingUp, Award, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
   BarChart,
@@ -19,7 +19,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const badgeIcons: Record<string, { icon: any; color: string }> = {
+const badgeIcons: Record<string, { icon: LucideIcon; color: string }> = {
   SUPER_GUIDE: { icon: Award, color: "text-yellow-600" },
   NEWCOMER: { icon: Users, color: "text-blue-600" },
   TOP_RATED: { icon: Star, color: "text-purple-600" },
@@ -55,7 +55,7 @@ export default function GuideAnalyticsPage() {
       ]);
       setAnalytics(analyticsRes.data);
       setBadges(badgesRes.data);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load analytics");
     } finally {
       setLoading(false);
