@@ -35,9 +35,9 @@ export default function AvailabilityPage() {
   const fetchSlots = async () => {
     try {
       setLoading(true);
-      const response = await availabilityApi.getSlots({ isActive: true });
+      const response = await availabilityApi.getSlots({ isActive: true, limit: 100 });
       setSlots(response.data.slots);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load availability slots");
     } finally {
       setLoading(false);
@@ -53,7 +53,7 @@ export default function AvailabilityPage() {
       await availabilityApi.deleteSlot(id);
       toast.success("Availability slot deleted");
       fetchSlots();
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete availability slot");
     }
   };
