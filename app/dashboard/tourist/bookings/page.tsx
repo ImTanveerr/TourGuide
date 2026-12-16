@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { bookingApi, Booking } from "@/lib/api/booking";
 import { paymentApi } from "@/lib/api/payment";
@@ -8,7 +9,6 @@ import { DataTableCommon } from "@/components/common/data-table";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
@@ -46,25 +46,11 @@ export default function TouristBookingsPage() {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
 
-  // Check for payment success/cancel from Stripe redirect
-  useEffect(() => {
-    const paymentStatus = searchParams.get("payment");
-    const sessionId = searchParams.get("session_id");
-    if (paymentStatus === "success") {
-      toast.success("Payment successful! Your tour is confirmed.");
-      // Clean URL
-      router.replace("/dashboard/tourist/bookings");
-    } else if (paymentStatus === "cancelled") {
-      toast.info("Payment was cancelled. You can try again from your booking.");
-      router.replace("/dashboard/tourist/bookings");
-    }
-  }, [searchParams, router]);
+  // Ignore responses from older requests (e.g. after a quick tab switch)
+  const requestIdRef = useRef(0);
 
-  useEffect(() => {
-    fetchBookings();
-  }, [activeTab, page]);
-
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
       const response = await bookingApi.getBookings({
@@ -73,20 +59,51 @@ export default function TouristBookingsPage() {
         page,
         limit: 10,
       });
+      if (requestId !== requestIdRef.current) return;
       setBookings(response.data.bookings);
       setTotal(response.meta?.total || 0);
-    } catch (error) {
+    } catch {
+      if (requestId !== requestIdRef.current) return;
       toast.error("Failed to load bookings");
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
+  }, [activeTab, page]);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
+
+  // Check for payment success/cancel from Stripe redirect
+  useEffect(() => {
+    const paymentStatus = searchParams.get("payment");
+    if (paymentStatus === "success") {
+      toast.success("Payment successful! Your tour is confirmed.");
+      // Stripe confirms the payment to the API by webhook, which can arrive a
+      // moment after this redirect: reload once more so the booking shows PAID.
+      setTimeout(() => fetchBookings(), 3000);
+      // Clean URL
+      router.replace("/dashboard/tourist/bookings");
+    } else if (paymentStatus === "cancelled") {
+      toast.info("Payment was cancelled. You can try again from your booking.");
+      router.replace("/dashboard/tourist/bookings");
+    }
+  }, [searchParams, router, fetchBookings]);
+
+  const changeTab = (tab: string) => {
+    setActiveTab(tab);
+    setPage(1);
   };
+
+
 
   const handlePayNow = async (booking: Booking) => {
     try {
       const response = await paymentApi.createPaymentSession(booking.id);
       if (response.data.payment.checkoutUrl) {
         window.location.href = response.data.payment.checkoutUrl;
+      } else {
+        toast.error("Couldn't start the payment. Please try again.");
       }
     } catch (error) {
       toast.error(
@@ -127,7 +144,10 @@ export default function TouristBookingsPage() {
         return (
           <div className="flex items-center gap-3">
             {listing?.images?.[0] && (
-              <img
+              <Image
+                width={64}
+                height={64}
+                unoptimized
                 src={listing.images[0].url}
                 alt={listing.title}
                 className="w-16 h-16 rounded object-cover"
@@ -219,7 +239,7 @@ export default function TouristBookingsPage() {
         description="Manage your tour bookings and payments"
       />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={activeTab} onValueChange={changeTab}>
         <TabsList>
           <TabsTrigger value="upcoming">Upcoming Trips</TabsTrigger>
           <TabsTrigger value="past">Past Trips</TabsTrigger>
