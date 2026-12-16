@@ -62,6 +62,9 @@ export function DataTableCommon<TData, TValue>({
   onSortChange,
   filters,
 }: DataTableProps<TData, TValue>) {
+  // TanStack Table returns new functions each render, so the React Compiler
+  // skips this component. That is expected for this library.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

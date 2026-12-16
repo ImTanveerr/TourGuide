@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import type { TableQueryState } from "./use-table-query";
 
@@ -23,25 +23,28 @@ type UsePaginatedTableDataOptions = {
    * Base API path, e.g. "/listings" or "/bookings/me"
    */
   path: string;
-  /**
-   * Whether to send cookies for auth-protected routes.
-   */
-  withCredentials?: boolean;
 };
 
 export function usePaginatedTableData<T>(
   options: UsePaginatedTableDataOptions,
   query: TableQueryState,
 ) {
-  const { path, withCredentials } = options;
+  const { path } = options;
 
   const [data, setData] = useState<T[]>([]);
   const [meta, setMeta] = useState<PaginatedMeta | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by refetch() to reload the current page after a create/edit/delete
+  const [reloadKey, setReloadKey] = useState(0);
+  const refetch = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // Filters arrive as a new object on every render; compare them by value
+  const filtersKey = JSON.stringify(query.filters);
 
   useEffect(() => {
     const controller = new AbortController();
+    const filters = JSON.parse(filtersKey) as TableQueryState["filters"];
 
     async function load() {
       try {
@@ -59,7 +62,7 @@ export function usePaginatedTableData<T>(
           params.set("sortBy", query.sortBy);
           params.set("sortOrder", query.sortOrder);
         }
-        Object.entries(query.filters).forEach(([key, value]) => {
+        Object.entries(filters).forEach(([key, value]) => {
           if (value !== undefined && value !== null && `${value}`.length > 0) {
             params.set(key, String(value));
           }
@@ -68,13 +71,11 @@ export function usePaginatedTableData<T>(
         const queryString = params.toString();
         const fullPath = queryString ? `${path}?${queryString}` : path;
 
-        const response = await apiFetch<PaginatedResponse<T> | { success: boolean; data: { listings?: T[]; [key: string]: any }; meta?: PaginatedMeta }>(fullPath, {
+        const response = await apiFetch<PaginatedResponse<T> | { success: boolean; data: { listings?: T[]; [key: string]: unknown }; meta?: PaginatedMeta }>(fullPath, {
           method: "GET",
-          withCredentials,
-          headers: {
-            // Ensure we can cancel via AbortController if we extend apiFetch later
-          },
         });
+        // The query changed while this request was in flight: drop the result
+        if (controller.signal.aborted) return;
 
         // Handle both response formats: direct array or nested object
         let dataArray: T[] = [];
@@ -111,14 +112,14 @@ export function usePaginatedTableData<T>(
     return () => {
       controller.abort();
     };
-    // We want to refetch whenever query state or path/credentials change.
-  }, [path, withCredentials, query.page, query.limit, query.search, query.sortBy, query.sortOrder, JSON.stringify(query.filters)]);
+  }, [reloadKey, path, query.page, query.limit, query.search, query.sortBy, query.sortOrder, filtersKey]);
 
   return {
     data,
     meta,
     isLoading,
     error,
+    refetch,
   };
 }
 
