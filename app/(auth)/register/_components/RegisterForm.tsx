@@ -46,11 +46,19 @@ export function RegisterForm() {
       // Exclude confirmPassword before sending to API
       const { confirmPassword, ...registerData } = data;
       const result = await registerUser(registerData);
+
+      // [OTP DISABLED] OTP verification is paused, so go straight to login.
+      // toast.success(
+      //   "Registration successful! Please check your email for OTP verification."
+      // );
+      // // Redirect to OTP verification page with email
+      // router.push(`/verify-otp?email=${encodeURIComponent(result.user.email)}`);
       toast.success(
-        "Registration successful! Please check your email for OTP verification."
+        result.user.isApproved
+          ? "Registration successful! You can now log in."
+          : "Registration successful! Your account is pending approval by an administrator."
       );
-      // Redirect to OTP verification page with email
-      router.push(`/verify-otp?email=${encodeURIComponent(result.user.email)}`);
+      router.push("/login");
     } catch (error) {
       const errorMessage =
         error instanceof Error
