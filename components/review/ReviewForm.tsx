@@ -8,7 +8,6 @@ import { createReviewSchema, CreateReviewFormData } from "@/lib/validation/revie
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Form,
   FormControl,
