@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminApi, AdminUser } from "@/lib/api/admin";
 import { DataTableCommon } from "@/components/common/data-table";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ColumnDef } from "@tanstack/react-table";
-import { Ban, CheckCircle, XCircle, Shield, User as UserIcon, UserCheck } from "lucide-react";
+import { Ban, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -16,7 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { getErrorMessage } from "@/lib/utils";
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -62,14 +62,10 @@ export default function AdminUsersPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => {
-    fetchUsers();
-  }, [page, filters]);
-
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
-      const params: any = { page, limit: 10 };
+      const params: NonNullable<Parameters<typeof adminApi.getUsers>[0]> = { page, limit: 10 };
       if (filters.role && filters.role !== "all") params.role = filters.role;
       if (filters.isBanned !== "all") params.isBanned = filters.isBanned === "true";
       if (filters.isApproved !== "all") params.isApproved = filters.isApproved === "true";
@@ -78,16 +74,21 @@ export default function AdminUsersPage() {
       const response = await adminApi.getUsers(params);
       setUsers(response.data.users || []);
       setTotal(response.meta?.total || 0);
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to load users:", error);
-      const errorMessage = error?.message || "Failed to load users";
+      const errorMessage = getErrorMessage(error) || "Failed to load users";
       toast.error(errorMessage);
       setUsers([]);
       setTotal(0);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, filters]);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
 
   const handleEdit = (user: AdminUser) => {
     setSelectedUser(user);
@@ -108,7 +109,7 @@ export default function AdminUsersPage() {
       setEditDialogOpen(false);
       setSelectedUser(null);
       fetchUsers();
-    } catch (error) {
+    } catch {
       toast.error("Failed to update user");
     }
   };

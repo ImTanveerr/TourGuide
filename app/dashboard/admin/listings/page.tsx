@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { adminApi, AdminListing } from "@/lib/api/admin";
 import { DataTableCommon } from "@/components/common/data-table";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle, XCircle, Eye, Ban } from "lucide-react";
+import { CheckCircle, Eye, Ban } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -16,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
 
@@ -38,26 +38,27 @@ export default function AdminListingsPage() {
     search: "",
   });
 
-  useEffect(() => {
-    fetchListings();
-  }, [page, filters]);
-
-  const fetchListings = async () => {
+  const fetchListings = useCallback(async () => {
     try {
       setLoading(true);
-      const params: any = { page, limit: 10 };
+      const params: NonNullable<Parameters<typeof adminApi.getListings>[0]> = { page, limit: 10 };
       if (filters.status && filters.status !== "all") params.status = filters.status;
       if (filters.search) params.search = filters.search;
 
       const response = await adminApi.getListings(params);
       setListings(response.data.listings);
       setTotal(response.meta?.total || 0);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load listings");
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, filters]);
+
+  useEffect(() => {
+    fetchListings();
+  }, [fetchListings]);
+
 
   const handleStatusChange = async (listingId: string, newStatus: string) => {
     try {
@@ -66,7 +67,7 @@ export default function AdminListingsPage() {
       });
       toast.success("Listing status updated");
       fetchListings();
-    } catch (error) {
+    } catch {
       toast.error("Failed to update listing");
     }
   };
@@ -80,7 +81,10 @@ export default function AdminListingsPage() {
         return (
           <div className="flex items-center gap-3">
             {listing.images?.[0] && (
-              <img
+              <Image
+                width={64}
+                height={64}
+                unoptimized
                 src={listing.images[0].url}
                 alt={listing.title}
                 className="w-16 h-16 rounded object-cover"

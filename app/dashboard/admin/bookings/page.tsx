@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { adminApi } from "@/lib/api/admin";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { adminApi, type AdminBooking } from "@/lib/api/admin";
 import { DataTableCommon } from "@/components/common/data-table";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -29,47 +29,6 @@ const statusColors: Record<string, string> = {
   COMPLETED: "bg-gray-500",
   CANCELLED: "bg-red-500",
 };
-
-interface AdminBooking {
-  id: string;
-  listingId: string;
-  touristId: string;
-  guideId: string;
-  date: string;
-  groupSize: number;
-  totalPrice: number;
-  platformFee: number;
-  status: string;
-  createdAt: string;
-  listing?: {
-    id: string;
-    title: string;
-    city: string;
-    country: string;
-    images?: Array<{ url: string }>;
-  };
-  tourist?: {
-    id: string;
-    name: string;
-    email: string;
-    profile?: {
-      avatarUrl: string | null;
-    };
-  };
-  guide?: {
-    id: string;
-    name: string;
-    email: string;
-    profile?: {
-      avatarUrl: string | null;
-    };
-  };
-  payment?: {
-    id: string;
-    amount: number;
-    status: string;
-  };
-}
 
 export default function AdminBookingsPage() {
   const router = useRouter();
@@ -93,26 +52,27 @@ export default function AdminBookingsPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  useEffect(() => {
-    fetchBookings();
-  }, [page, filters, search]);
-
-  const fetchBookings = async () => {
+  const fetchBookings = useCallback(async () => {
     try {
       setLoading(true);
-      const params: any = { page, limit: 10 };
+      const params: NonNullable<Parameters<typeof adminApi.getBookings>[0]> = { page, limit: 10 };
       if (filters.status && filters.status !== "all") params.status = filters.status;
       if (search) params.search = search;
 
       const response = await adminApi.getBookings(params);
       setBookings(response.data.bookings || []);
       setTotal(response.meta?.total || 0);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load bookings");
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, filters, search]);
+
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
+
 
   const columns: ColumnDef<AdminBooking>[] = [
     {
@@ -123,7 +83,10 @@ export default function AdminBookingsPage() {
         return (
           <div className="flex items-center gap-3">
             {booking.listing?.images?.[0] && (
-              <img
+              <Image
+                width={64}
+                height={64}
+                unoptimized
                 src={booking.listing.images[0].url}
                 alt={booking.listing.title}
                 className="w-16 h-16 rounded object-cover"

@@ -1,15 +1,5 @@
 import { apiFetch } from "./client";
-import { getTokens } from "../auth/tokenStorage";
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 export interface AdminUser {
   id: string;
@@ -21,8 +11,60 @@ export interface AdminUser {
   isEmailVerified: boolean;
   createdAt: string;
   updatedAt: string;
-  profile?: any;
-  guideProfile?: any;
+  profile?: {
+    avatarUrl: string | null;
+    bio: string | null;
+    city: string | null;
+    country: string | null;
+  } | null;
+  guideProfile?: {
+    expertise: string[];
+    dailyRate: number | null;
+    experienceYears: number | null;
+    verificationStatus: string;
+  } | null;
+}
+
+/** A booking as the admin bookings list returns it. */
+export interface AdminBooking {
+  id: string;
+  listingId: string;
+  touristId: string;
+  guideId: string;
+  date: string;
+  groupSize: number;
+  totalPrice: number;
+  platformFee: number;
+  status: string;
+  createdAt: string;
+  listing?: {
+    id: string;
+    title: string;
+    city: string;
+    country: string;
+    images?: Array<{ url: string }>;
+  };
+  tourist?: {
+    id: string;
+    name: string;
+    email: string;
+    profile?: {
+      avatarUrl: string | null;
+    };
+  };
+  guide?: {
+    id: string;
+    name: string;
+    email: string;
+    profile?: {
+      avatarUrl: string | null;
+    };
+  };
+  payment?: {
+    id: string;
+    amount: number;
+    status: string;
+  };
 }
 
 export interface AdminListing {
@@ -125,8 +167,6 @@ export const adminApi = {
       `/admin/users${queryString ? `?${queryString}` : ""}`,
       {
         method: "GET",
-        headers: getAuthHeaders(),
-        withCredentials: true,
       }
     );
   },
@@ -141,9 +181,7 @@ export const adminApi = {
   ): Promise<{ success: boolean; data: { user: AdminUser } }> => {
     return apiFetch(`/admin/users/${id}`, {
       method: "PATCH",
-      headers: getAuthHeaders(),
       body: payload,
-      withCredentials: true,
     });
   },
 
@@ -166,8 +204,6 @@ export const adminApi = {
       `/admin/listings${queryString ? `?${queryString}` : ""}`,
       {
         method: "GET",
-        headers: getAuthHeaders(),
-        withCredentials: true,
       }
     );
   },
@@ -178,17 +214,13 @@ export const adminApi = {
   ): Promise<{ success: boolean; data: { listing: AdminListing } }> => {
     return apiFetch(`/admin/listings/${id}`, {
       method: "PATCH",
-      headers: getAuthHeaders(),
       body: payload,
-      withCredentials: true,
     });
   },
 
   getAnalytics: async (): Promise<AnalyticsResponse> => {
     return apiFetch<AnalyticsResponse>("/admin/analytics", {
       method: "GET",
-      headers: getAuthHeaders(),
-      withCredentials: true,
     });
   },
 
@@ -199,13 +231,14 @@ export const adminApi = {
     listingId?: string;
     dateFrom?: string;
     dateTo?: string;
+    search?: string;
     page?: number;
     limit?: number;
     sort?: string;
   }): Promise<{
     success: boolean;
     message: string;
-    data: { bookings: any[] };
+    data: { bookings: AdminBooking[] };
     meta?: {
       page: number;
       limit: number;
@@ -220,6 +253,7 @@ export const adminApi = {
     if (params?.listingId) queryParams.append("listingId", params.listingId);
     if (params?.dateFrom) queryParams.append("dateFrom", params.dateFrom);
     if (params?.dateTo) queryParams.append("dateTo", params.dateTo);
+    if (params?.search) queryParams.append("search", params.search);
     if (params?.page) queryParams.append("page", String(params.page));
     if (params?.limit) queryParams.append("limit", String(params.limit));
     if (params?.sort) queryParams.append("sort", params.sort);
@@ -229,8 +263,6 @@ export const adminApi = {
       `/admin/bookings${queryString ? `?${queryString}` : ""}`,
       {
         method: "GET",
-        headers: getAuthHeaders(),
-        withCredentials: true,
       }
     );
   },

@@ -6,7 +6,7 @@ import { adminApi, AdminAnalytics } from "@/lib/api/admin";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, MapPin, Calendar, DollarSign, TrendingUp, Shield } from "lucide-react";
+import { Users, MapPin, Calendar, DollarSign } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 
