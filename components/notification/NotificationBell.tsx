@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import { Bell } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/utils";
 
 export function NotificationBell() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -31,14 +32,14 @@ export function NotificationBell() {
     try {
       const response = await notificationApi.getUnreadCount();
       setUnreadCount(response.data.count);
-    } catch (error: any) {
+    } catch (error) {
       // Silently fail - notifications are not critical
       // Only set to 0 if it's an auth error, otherwise keep current count
       if (
-        error?.message?.includes("401") ||
-        error?.message?.includes("403") ||
-        error?.message?.includes("Unauthorized") ||
-        error?.message?.includes("Not authenticated")
+        getErrorMessage(error).includes("401") ||
+        getErrorMessage(error).includes("403") ||
+        getErrorMessage(error).includes("Unauthorized") ||
+        getErrorMessage(error).includes("Not authenticated")
       ) {
         setUnreadCount(0);
       }
@@ -50,11 +51,11 @@ export function NotificationBell() {
       setLoading(true);
       const response = await notificationApi.getNotifications({ limit: 20 });
       setNotifications(response.data.notifications);
-    } catch (error: any) {
+    } catch (error) {
       // Silently fail for 401 (unauthorized)
       if (
-        !error?.message?.includes("401") &&
-        !error?.message?.includes("Unauthorized")
+        !getErrorMessage(error).includes("401") &&
+        !getErrorMessage(error).includes("Unauthorized")
       ) {
         toast.error("Failed to load notifications");
       }
@@ -63,17 +64,13 @@ export function NotificationBell() {
     }
   }, []);
 
-  // Don't render if not authenticated or auth is still loading
-  if (authLoading || !isAuthenticated) {
-    return null;
-  }
-
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchUnreadCount();
     if (open) {
       fetchNotifications();
     }
-  }, [open, fetchUnreadCount, fetchNotifications]);
+  }, [open, isAuthenticated, fetchUnreadCount, fetchNotifications]);
 
   // Poll for unread count every 30 seconds (only if authenticated)
   useEffect(() => {
@@ -87,6 +84,13 @@ export function NotificationBell() {
     return () => clearInterval(interval);
   }, [isAuthenticated, fetchUnreadCount]);
 
+  // Don't render if not authenticated or auth is still loading.
+  // This must come after all hooks: returning before them changes the hook
+  // count between renders and crashes React when the user logs in or out.
+  if (authLoading || !isAuthenticated) {
+    return null;
+  }
+
   const handleMarkAsRead = async (id: string) => {
     try {
       await notificationApi.markAsRead(id);
@@ -96,7 +100,7 @@ export function NotificationBell() {
         )
       );
       setUnreadCount((prev) => Math.max(0, prev - 1));
-    } catch (error) {
+    } catch {
       toast.error("Failed to mark notification as read");
     }
   };
@@ -109,7 +113,7 @@ export function NotificationBell() {
       );
       setUnreadCount(0);
       toast.success("All notifications marked as read");
-    } catch (error) {
+    } catch {
       toast.error("Failed to mark all as read");
     }
   };

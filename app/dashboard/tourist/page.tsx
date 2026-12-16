@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { bookingApi } from "@/lib/api/booking";
+import { wishlistApi } from "@/lib/api/wishlist";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,15 +28,17 @@ export default function TouristDashboardPage() {
   const fetchStats = async () => {
     try {
       setLoading(true);
-      const [upcomingRes, pastRes] = await Promise.all([
+      const [upcomingRes, pastRes, wishlistRes] = await Promise.all([
         bookingApi.getBookings({ upcoming: true, limit: 100 }),
         bookingApi.getBookings({ past: true, limit: 100 }),
+        wishlistApi.getWishlist(1, 1),
       ]);
 
       const upcomingBookings = upcomingRes.data.bookings || [];
       const pastBookings = pastRes.data.bookings || [];
       
-      const totalSpent = pastBookings
+      // Paid upcoming trips count as money spent too
+      const totalSpent = [...upcomingBookings, ...pastBookings]
         .filter((b) => b.payment?.status === "SUCCEEDED")
         .reduce((sum, b) => sum + (b.payment?.amount || 0), 0);
 
@@ -43,7 +46,7 @@ export default function TouristDashboardPage() {
         upcomingTrips: upcomingBookings.length,
         pastTrips: pastBookings.length,
         totalSpent,
-        wishlistCount: 0, // Will be fetched separately
+        wishlistCount: wishlistRes.meta?.total ?? 0,
       });
     } catch (error) {
       console.error("Failed to fetch stats:", error);
@@ -158,7 +161,7 @@ export default function TouristDashboardPage() {
             <CardDescription>Your latest bookings and updates</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               {loading ? (
                 <Skeleton className="h-4 w-full" />
               ) : stats.upcomingTrips > 0 ? (
@@ -166,7 +169,7 @@ export default function TouristDashboardPage() {
               ) : (
                 "No upcoming trips. Start exploring tours!"
               )}
-            </p>
+            </div>
           </CardContent>
         </Card>
       </div>

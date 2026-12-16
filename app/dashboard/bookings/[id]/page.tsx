@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { bookingApi, Booking } from "@/lib/api/booking";
 import { paymentApi } from "@/lib/api/payment";
@@ -43,24 +44,25 @@ export default function BookingDetailPage() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (bookingId) {
-      fetchBooking();
-    }
-  }, [bookingId]);
-
-  const fetchBooking = async () => {
+  const fetchBooking = useCallback(async () => {
     try {
       setLoading(true);
       const response = await bookingApi.getBookingById(bookingId);
       setBooking(response.data.booking);
-    } catch (error) {
+    } catch {
       toast.error("Failed to load booking details");
       router.push("/dashboard");
     } finally {
       setLoading(false);
     }
-  };
+  }, [bookingId, router]);
+
+  useEffect(() => {
+    if (bookingId) {
+      fetchBooking();
+    }
+  }, [bookingId, fetchBooking]);
+
 
   const handlePayNow = async () => {
     if (!booking) return;
@@ -68,6 +70,8 @@ export default function BookingDetailPage() {
       const response = await paymentApi.createPaymentSession(booking.id);
       if (response.data.payment.checkoutUrl) {
         window.location.href = response.data.payment.checkoutUrl;
+      } else {
+        toast.error("Couldn't start the payment. Please try again.");
       }
     } catch (error) {
       toast.error(
@@ -102,6 +106,20 @@ export default function BookingDetailPage() {
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to decline booking"
+      );
+    }
+  };
+
+  // Paid tours can be marked completed once their date has passed
+  const handleComplete = async () => {
+    if (!booking) return;
+    try {
+      await bookingApi.updateBookingStatus(booking.id, { status: "COMPLETED" });
+      toast.success("Tour marked as completed. The tourist can now leave a review.");
+      fetchBooking();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to complete booking"
       );
     }
   };
@@ -203,7 +221,10 @@ export default function BookingDetailPage() {
               <CardContent>
                 <div className="flex items-start gap-4">
                   {booking.listing.images?.[0] && (
-                    <img
+                    <Image
+                      width={96}
+                      height={96}
+                      unoptimized
                       src={booking.listing.images[0].url}
                       alt={booking.listing.title}
                       className="w-24 h-24 rounded object-cover"
@@ -326,6 +347,14 @@ export default function BookingDetailPage() {
                   </Button>
                 </>
               )}
+              {isGuide &&
+                booking.status === "PAID" &&
+                new Date(booking.date) < new Date() && (
+                  <Button className="w-full" onClick={handleComplete}>
+                    <Check className="h-4 w-4 mr-2" />
+                    Mark as Completed
+                  </Button>
+                )}
               {isTourist && booking.status === "COMPLETED" && !booking.review && (
                 <Dialog>
                   <DialogTrigger asChild>
