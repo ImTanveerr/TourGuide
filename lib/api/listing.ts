@@ -1,6 +1,5 @@
 "use client";
 
-import { getTokens } from "../auth/tokenStorage";
 import { apiFetch } from "./client";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "INACTIVE" | "BLOCKED";
@@ -54,7 +53,6 @@ export interface Listing {
   guide?: {
     id: string;
     name: string;
-    email: string;
     profile?: {
       avatarUrl: string | null;
       bio: string | null;
@@ -150,15 +148,6 @@ export interface PaginatedListingsResponse {
   };
 }
 
-function getAuthHeaders(): HeadersInit {
-  const tokens = getTokens();
-  if (!tokens) {
-    throw new Error("Not authenticated");
-  }
-  return {
-    Authorization: `Bearer ${tokens.accessToken}`,
-  };
-}
 
 export async function getListings(
   query?: GetListingsQuery
@@ -198,7 +187,6 @@ export async function createListing(
     data: { listing: Listing };
   }>("/listings", {
     method: "POST",
-    headers: getAuthHeaders(),
     body: payload,
   });
   return response.data.listing;
@@ -213,7 +201,6 @@ export async function updateListing(
     data: { listing: Listing };
   }>(`/listings/${listingId}`, {
     method: "PATCH",
-    headers: getAuthHeaders(),
     body: payload,
   });
   return response.data.listing;
@@ -222,6 +209,5 @@ export async function updateListing(
 export async function deleteListing(listingId: string): Promise<void> {
   await apiFetch(`/listings/${listingId}`, {
     method: "DELETE",
-    headers: getAuthHeaders(),
   });
 }

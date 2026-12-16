@@ -72,23 +72,28 @@ export default function ListingsPage() {
     meta,
     isLoading,
     error,
+    refetch,
   } = usePaginatedTableData<Listing>(
     {
       path: "/listings",
-      withCredentials: true,
     },
     queryParams
   );
 
+  // The table would otherwise just look empty when loading fails
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
   const handleCreateSuccess = () => {
     setIsCreateDialogOpen(false);
-    router.refresh();
+    refetch();
     toast.success("Listing created successfully");
   };
 
   const handleEditSuccess = () => {
     setEditingListing(null);
-    router.refresh();
+    refetch();
     toast.success("Listing updated successfully");
   };
 
@@ -101,7 +106,7 @@ export default function ListingsPage() {
     try {
       await deleteListing(listingId);
       toast.success("Listing deleted successfully");
-      router.refresh();
+      refetch();
     } catch (error) {
       const errorMessage =
         error instanceof Error

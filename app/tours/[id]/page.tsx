@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,7 +48,7 @@ export default function TourDetailsPage() {
       try {
         const response = await wishlistApi.checkWishlistStatus(listingId);
         setIsInWishlist(response.data.isInWishlist);
-      } catch (err) {
+      } catch {
         // Silent fail for wishlist check - don't update state on error
         // This prevents UI flickering when auth fails
       }
@@ -83,7 +84,7 @@ export default function TourDetailsPage() {
         setIsInWishlist(true);
         toast.success("Added to wishlist");
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to update wishlist");
     } finally {
       setWishlistLoading(false);
@@ -136,7 +137,11 @@ export default function TourDetailsPage() {
       {/* Hero Section with Image */}
       {mainImage && (
         <div className="relative h-96 w-full rounded-lg overflow-hidden mb-6">
-          <img
+          <Image
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 1024px"
+            unoptimized
             src={mainImage}
             alt={listing.title}
             className="w-full h-full object-cover"
