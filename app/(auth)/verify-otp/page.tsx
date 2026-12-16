@@ -27,7 +27,7 @@ function VerifyOTPContent() {
       title="Verify your email"
       subtitle={
         <>
-          We've sent a 6-digit verification code to
+          We&apos;ve sent a 6-digit verification code to
           {email && (
             <span className="mt-1 block text-sm font-medium text-foreground">
               {email}
@@ -57,21 +57,7 @@ function VerifyOTPContent() {
   );
 }
 
-// [OTP DISABLED] OTP verification is paused, so this page sends users to login.
-// To restore it, delete this component and rename VerifyOTPPageOriginal back
-// to VerifyOTPPage as the default export.
 export default function VerifyOTPPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace("/login");
-  }, [router]);
-
-  return null;
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function VerifyOTPPageOriginal() {
   return (
     <Suspense
       fallback={
