@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function CookiesPage() {
   return (
@@ -164,8 +164,8 @@ export default function CookiesPage() {
               <CardContent>
                 <p>
                   We may update this Cookie Policy from time to time. We will notify you of
-                  any changes by posting the new policy on this page and updating the "Last
-                  updated" date.
+                  any changes by posting the new policy on this page and updating the &quot;Last
+                  updated&quot; date.
                 </p>
               </CardContent>
             </Card>

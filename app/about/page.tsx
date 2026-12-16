@@ -21,7 +21,7 @@ export default function AboutPage() {
             </p>
             <p className="text-lg leading-relaxed mb-6">
               Our mission is to make travel more meaningful by connecting people with authentic
-              local experiences. Whether you're looking for a food tour, an art walk, or an
+              local experiences. Whether you&apos;re looking for a food tour, an art walk, or an
               adventure in nature, our verified guides are here to help you discover the
               hidden gems of every destination.
             </p>
@@ -35,7 +35,7 @@ export default function AboutPage() {
                   <CardTitle>Our Community</CardTitle>
                 </div>
                 <CardDescription>
-                  We're building a global community of travelers and guides who share a passion
+                  We&apos;re building a global community of travelers and guides who share a passion
                   for authentic experiences and cultural exchange.
                 </CardDescription>
               </CardHeader>
@@ -85,7 +85,7 @@ export default function AboutPage() {
             <CardHeader>
               <CardTitle>Join Us</CardTitle>
               <CardDescription>
-                Whether you're a traveler looking for unique experiences or a local guide
+                Whether you&apos;re a traveler looking for unique experiences or a local guide
                 ready to share your knowledge, TourGuide is the platform for you.
               </CardDescription>
             </CardHeader>

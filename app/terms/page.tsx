@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function TermsPage() {
   return (
@@ -17,7 +17,7 @@ export default function TermsPage() {
               </CardHeader>
               <CardContent>
                 <p>
-                  By accessing and using TourGuide ("the Platform"), you accept and agree to be
+                  By accessing and using TourGuide (&quot;the Platform&quot;), you accept and agree to be
                   bound by the terms and provision of this agreement. If you do not agree to
                   these Terms of Service, please do not use our platform.
                 </p>
