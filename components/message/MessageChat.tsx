@@ -9,7 +9,7 @@ import { Message, messageApi } from "@/lib/api/message";
 import { useAuth } from "@/lib/auth/useAuth";
 import { format } from "date-fns";
 import { Send } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface MessageChatProps {
@@ -25,25 +25,10 @@ export function MessageChat({ bookingId }: MessageChatProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    fetchMessages();
-    // Poll for new messages every 5 seconds
-    const interval = setInterval(fetchMessages, 5000);
-    return () => clearInterval(interval);
-  }, [bookingId]);
-
-  useEffect(() => {
-    // Scroll to bottom when new messages arrive
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages]);
-
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
     try {
       const response = await messageApi.getMessagesByBooking(bookingId);
       setMessages(response.data.messages);
-      setLoading(false);
 
       // Mark messages as read
       if (user) {
@@ -55,12 +40,29 @@ export function MessageChat({ bookingId }: MessageChatProps) {
         }
       }
     } catch (error) {
-      if (!loading) {
-        // Only show error if not initial load
-        console.error("Failed to fetch messages:", error);
-      }
+      console.error("Failed to fetch messages:", error);
+    } finally {
+      // Clear the spinner even when the first load fails
+      setLoading(false);
     }
-  };
+  }, [bookingId, user]);
+
+  useEffect(() => {
+    fetchMessages();
+    // Poll for new messages every 5 seconds
+    const interval = setInterval(fetchMessages, 5000);
+    return () => clearInterval(interval);
+  }, [fetchMessages]);
+
+  // Scroll only when a new message arrives. Polling replaces the array every
+  // 5 seconds, and scrolling on every poll made the whole page jump.
+  const lastMessageId = messages[messages.length - 1]?.id;
+  useEffect(() => {
+    if (lastMessageId && messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [lastMessageId]);
+
 
   const handleSend = async () => {
     if (!messageBody.trim()) return;

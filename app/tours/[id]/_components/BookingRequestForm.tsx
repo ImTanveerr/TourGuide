@@ -60,6 +60,11 @@ export function BookingRequestForm({ listing }: BookingRequestFormProps) {
       return;
     }
 
+    if (data.groupSize > listing.maxGroupSize) {
+      toast.error(`This tour takes at most ${listing.maxGroupSize} people`);
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       // Convert datetime-local format (YYYY-MM-DDTHH:mm) to ISO string
@@ -120,6 +125,23 @@ export function BookingRequestForm({ listing }: BookingRequestFormProps) {
           <Button onClick={() => router.push("/login")} className="w-full">
             Login to Book
           </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Only tourists can book; guides and admins would just get an error
+  if (user.role !== "TOURIST") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Book This Tour</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Bookings are made from a tourist account. You&apos;re signed in as{" "}
+            {user.role === "GUIDE" ? "a guide" : "an admin"}.
+          </p>
         </CardContent>
       </Card>
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { bookingApi, Booking } from "@/lib/api/booking";
 import { DataTableCommon } from "@/components/common/data-table";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { Eye, Check, X, MessageSquare } from "lucide-react";
+import { Eye, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -22,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { getErrorMessage } from "@/lib/utils";
 
 const statusColors: Record<string, string> = {
   PENDING: "bg-yellow-500",
@@ -42,68 +44,51 @@ export default function GuideBookingsPage() {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [actionDialogOpen, setActionDialogOpen] = useState(false);
   const [actionType, setActionType] = useState<"accept" | "decline" | null>(null);
-  const fetchingRef = useRef(false);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  // Each fetch gets an id; responses from older fetches (e.g. after a quick
+  // tab switch) are ignored so they can't overwrite the current tab's data.
+  const requestIdRef = useRef(0);
 
-  // Reset page when tab changes
-  useEffect(() => {
-    if (page !== 1) {
-      setPage(1);
-    }
-  }, [activeTab]);
+  const changeTab = (tab: string) => {
+    setActiveTab(tab);
+    setPage(1);
+  };
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       fetchBookings();
     }, 100); // Small delay to debounce rapid changes
-    
-    return () => {
-      clearTimeout(timeoutId);
-      // Cancel any in-flight requests when component unmounts or dependencies change
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
+    return () => clearTimeout(timeoutId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, page]);
 
   const fetchBookings = async () => {
-    if (fetchingRef.current) return;
-    
-    // Cancel previous request if any
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    
+    const requestId = ++requestIdRef.current;
     try {
-      fetchingRef.current = true;
       setLoading(true);
-      const params: any = { page, limit: 10 };
+      const params: Parameters<typeof bookingApi.getBookings>[0] = { page, limit: 10 };
       if (activeTab === "pending") {
         params.status = "PENDING";
       } else if (activeTab === "upcoming") {
-        params.status = "ACCEPTED";
+        // Accepted (awaiting payment) and paid tours that haven't happened yet
+        params.upcoming = true;
       } else if (activeTab === "past") {
         params.past = true;
       }
       const response = await bookingApi.getBookings(params);
+      if (requestId !== requestIdRef.current) return;
       setBookings(response.data.bookings);
       setTotal(response.meta?.total || 0);
-    } catch (error: any) {
-      // Don't show error if request was aborted
-      if (error?.name === "AbortError") {
-        return;
-      }
+    } catch (error) {
+      if (requestId !== requestIdRef.current) return;
       // Handle 429 rate limit errors gracefully
-      if (error?.message?.includes("429") || error?.message?.includes("Too Many Requests")) {
+      if (getErrorMessage(error).includes("429") || getErrorMessage(error).includes("Too Many Requests")) {
         console.warn("Rate limited, please wait a moment");
         // Don't show toast for rate limits, just log
         return;
       }
       toast.error("Failed to load bookings");
     } finally {
-      setLoading(false);
-      fetchingRef.current = false;
-      abortControllerRef.current = null;
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   };
 
@@ -141,6 +126,20 @@ export default function GuideBookingsPage() {
     }
   };
 
+  // Paid tours whose date has passed can be marked completed, which lets the
+  // tourist leave a review.
+  const handleComplete = async (booking: Booking) => {
+    try {
+      await bookingApi.updateBookingStatus(booking.id, { status: "COMPLETED" });
+      toast.success("Tour marked as completed. The tourist can now leave a review.");
+      fetchBookings();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to complete booking"
+      );
+    }
+  };
+
   const columns: ColumnDef<Booking>[] = [
     {
       accessorKey: "listing",
@@ -150,7 +149,10 @@ export default function GuideBookingsPage() {
         return (
           <div className="flex items-center gap-3">
             {listing?.images?.[0] && (
-              <img
+              <Image
+                width={64}
+                height={64}
+                unoptimized
                 src={listing.images[0].url}
                 alt={listing.title}
                 className="w-16 h-16 rounded object-cover"
@@ -250,6 +252,16 @@ export default function GuideBookingsPage() {
                 </Button>
               </>
             )}
+            {booking.status === "PAID" && new Date(booking.date) < new Date() && (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => handleComplete(booking)}
+              >
+                <Check className="h-4 w-4 mr-1" />
+                Mark completed
+              </Button>
+            )}
           </div>
         );
       },
@@ -263,7 +275,7 @@ export default function GuideBookingsPage() {
         description="Review and manage booking requests for your tours"
       />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={activeTab} onValueChange={changeTab}>
         <TabsList>
           <TabsTrigger value="pending">Pending Requests</TabsTrigger>
           <TabsTrigger value="upcoming">Accepted/Upcoming</TabsTrigger>
