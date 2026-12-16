@@ -1,31 +1,26 @@
+import { CallToAction } from "@/components/landing/CallToAction";
+import { Categories } from "@/components/landing/Categories";
+import { Destinations } from "@/components/landing/Destinations";
+import { FeaturedTours } from "@/components/landing/FeaturedTours";
+import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
-
+import { LandingDataProvider } from "@/components/landing/LandingData";
 import { Testimonials } from "@/components/landing/Testimonials";
-import { CallToAction } from "@/components/landing/CTASection";
-import { HeroSection } from "@/components/common/HeroSection";
-
-import { TrendingDestinations } from "@/components/landing/trending-destinations";
-import { TopGuides } from "@/components/landing/top-guides";
-import { WhyChooseUs } from "@/components/landing/why-choose-us";
-import { Categories } from "@/components/common/categories";
-
+import { TopGuides } from "@/components/landing/TopGuides";
+import { WhyChooseUs } from "@/components/landing/WhyChooseUs";
 
 export default function Home() {
   return (
-    <>
-      {/* <Hero /> */}
-      <HeroSection />
-      < Categories />
-
-      <TrendingDestinations />
-      <TopGuides/>
-
+    <LandingDataProvider>
+      <Hero />
+      <Categories />
+      <FeaturedTours />
+      <Destinations />
       <HowItWorks />
-
+      <TopGuides />
+      <WhyChooseUs />
       <Testimonials />
-      <WhyChooseUs/>
-      <CallToAction/>
-      
-    </>
+      <CallToAction />
+    </LandingDataProvider>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
@@ -34,6 +35,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import type { z } from "zod";
 import { toast } from "sonner";
 
 interface ListingFormProps {
@@ -63,14 +65,15 @@ export function ListingForm({
   onCancel,
 }: ListingFormProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>(
     initialData?.images?.map((img) => img.url) || []
   );
   const [uploadingImages, setUploadingImages] = useState(false);
 
-  const form = useForm<CreateListingFormData>({
-    resolver: zodResolver(createListingSchema) as any,
+  // The schema fills in defaults (e.g. feeType), so the form's input type is
+  // looser than the validated data passed to onSubmit.
+  const form = useForm<z.input<typeof createListingSchema>, unknown, CreateListingFormData>({
+    resolver: zodResolver(createListingSchema),
     defaultValues: {
       title: initialData?.title || "",
       description: initialData?.description || "",
@@ -109,7 +112,6 @@ export function ListingForm({
       const newUrls = [...imageUrls, ...urls];
       setImageUrls(newUrls);
       form.setValue("images", newUrls);
-      setImageFiles((prev) => [...prev, ...Array.from(files)]);
       toast.success(`${urls.length} image(s) uploaded successfully`);
     } catch (error) {
       const errorMessage =
@@ -126,7 +128,6 @@ export function ListingForm({
     const newUrls = imageUrls.filter((_, i) => i !== index);
     setImageUrls(newUrls);
     form.setValue("images", newUrls);
-    setImageFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const onSubmit = async (data: CreateListingFormData) => {
@@ -477,7 +478,10 @@ export function ListingForm({
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 {imageUrls.filter(Boolean).map((url, index) => (
                   <div key={index} className="relative group">
-                    <img
+                    <Image
+                      width={320}
+                      height={128}
+                      unoptimized
                       src={url}
                       alt={`Listing image ${index + 1}`}
                       className="w-full h-32 object-cover rounded-lg"

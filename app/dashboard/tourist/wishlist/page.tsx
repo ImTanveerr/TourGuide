@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { wishlistApi, WishlistItem } from "@/lib/api/wishlist";
 import { PageHeader } from "@/components/dashboard/PageHeader";
@@ -31,22 +32,23 @@ export default function WishlistPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<WishlistItem | null>(null);
 
-  useEffect(() => {
-    fetchWishlist();
-  }, [page]);
-
-  const fetchWishlist = async () => {
+  const fetchWishlist = useCallback(async () => {
     try {
       setLoading(true);
       const response = await wishlistApi.getWishlist(page, 12);
       setWishlist(response.data);
-      setTotal(response.pagination?.total || 0);
-    } catch (error) {
+      setTotal(response.meta?.total || 0);
+    } catch {
       toast.error("Failed to load wishlist");
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
+
+  useEffect(() => {
+    fetchWishlist();
+  }, [fetchWishlist]);
+
 
   const handleRemove = async () => {
     if (!selectedItem) return;
@@ -58,7 +60,7 @@ export default function WishlistPage() {
       setDeleteDialogOpen(false);
       setSelectedItem(null);
       fetchWishlist();
-    } catch (error) {
+    } catch {
       toast.error("Failed to remove from wishlist");
     } finally {
       setRemovingId(null);
@@ -113,7 +115,10 @@ export default function WishlistPage() {
               <Card key={item.id} className="overflow-hidden">
                 {item.listing?.images?.[0] && (
                   <div className="relative h-48 w-full">
-                    <img
+                    <Image
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      unoptimized
                       src={item.listing.images[0].url}
                       alt={item.listing.title}
                       className="h-full w-full object-cover"
